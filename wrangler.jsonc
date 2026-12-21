@@ -4,6 +4,7 @@
 {
   "name": "wings49-skill-runway",
   "compatibility_date": "2025-09-01",
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
