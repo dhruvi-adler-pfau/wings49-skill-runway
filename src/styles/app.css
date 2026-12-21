@@ -440,11 +440,13 @@ mark.ph { background: var(--warn-bg); color: var(--warn); padding: 0 4px; border
 @media (max-width: 760px) {
   .timing { white-space: normal; text-align: right; }
 }
-/* small phones: importance gets its own line next to nothing, so the select text never clips */
+/* small phones: birth year and month share one row (half each), importance gets its own row,
+   so no field is squeezed. With "More details" the 2 × 2 layout stays. */
 @media (max-width: 359px) {
+  .entry .c-year { grid-column: 1 / 4; }
+  .entry .c-month { grid-column: 4 / -1; }
   .entry .c-imp { grid-column: 1 / -1; }
-  .entry .c-year { grid-column: 1 / 2; }
-  .entry .c-month { grid-column: 2 / -1; }
+  .entry-wrap.full .c-imp, .entry-wrap.full .c-exp { grid-column: span 3; }
 }
 /* touch screens: finger-sized targets (44px) */
 @media (pointer: coarse) {
@@ -1118,3 +1120,32 @@ table.turn tfoot th, table.turn tfoot td { padding: 11px 14px; border-top: 1.5px
 
 /* Game: one small mark per month under the road, so the timing can be read exactly. */
 .gw-mtick { stroke: rgba(255,255,255,.35); stroke-width: 1.5; }
+
+/* ---------- Phones and touchscreens ---------- */
+.hint-touch { display: none; }
+/* Step 2 preview: column names wrap instead of being cut off ("Birth mo…"). */
+.sheet-row { grid-template-columns: 1fr 1fr 1.1fr 26px; }
+.sheet-row.head span { white-space: normal; height: auto; min-height: 22px; line-height: 1.25; padding: 4px 5px; text-overflow: clip; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+@media (max-width: 760px), (pointer: coarse) {
+  /* 16px stops iPhones from zooming in when a field is tapped. */
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+  /* Comfortable tap areas. */
+  .chips a { min-height: 44px; }
+  .remember-more summary, .cols-help summary { display: inline-flex; align-items: center; min-height: 44px; }
+  .remember input[type=checkbox] { width: 22px; height: 22px; }
+}
+@media (pointer: coarse) {
+  .hint-keys { display: none; }
+  .hint-touch { display: inline; }
+}
+/* Game on small screens: the scene is scaled down, so its labels get bigger. */
+@media (max-width: 480px) {
+  .gw-tick { font-size: 17px; }
+  .gw-zone-t, .gw-exit-t { font-size: 18px; }
+}
+/* Card labels: long ones (e.g. "Berufserfahrung (Jahre)") wrap instead of being cut off;
+   fields line up along the bottom so neighbours stay level. */
+@media (max-width: 760px) {
+  .entry td[data-label]:not(.c-n)::before { white-space: normal; overflow: visible; text-overflow: clip; }
+  .entry td[data-label]:not(.c-n) { align-self: end; }
+}

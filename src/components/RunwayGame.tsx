@@ -183,16 +183,20 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
     if (phase !== 'run') return;
     let raf = 0;
     frameAt.current = performance.now();
+    // Real elapsed time, so the game keeps its speed on a slow or stuttering device. Only a very long
+    // gap (the tab was in the background) is cut short, and the clock restarts when the tab is back.
     const tick = () => {
       const now = performance.now();
-      const dt = Math.min(0.1, (now - frameAt.current) / 1000);
+      const dt = Math.min(0.5, (now - frameAt.current) / 1000);
       frameAt.current = now;
       mRef.current -= dt * r.speed;
       setM(mRef.current);
       raf = requestAnimationFrame(tick);
     };
+    const onVisible = () => { if (!document.hidden) frameAt.current = performance.now(); };
+    document.addEventListener('visibilitychange', onVisible);
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', onVisible); };
   }, [phase, r.speed]);
 
   // Short messages for the twists disappear on their own.
@@ -255,7 +259,7 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
   const hire = () => {
     if (phase !== 'run' || pressed.current) return;
     pressed.current = true;
-    const since = Math.min(0.1, (performance.now() - frameAt.current) / 1000);
+    const since = Math.min(0.5, (performance.now() - frameAt.current) / 1000);
     setPress(Math.max(0, mRef.current - since * r.speed));
   };
   // Mouse and touch count when the finger goes down (a click only fires on release, which felt late).

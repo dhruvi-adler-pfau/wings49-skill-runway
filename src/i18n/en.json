@@ -358,6 +358,7 @@
  "errP": "Please reload the page. Nothing you entered was sent anywhere.",
  "errBtn": "Reload the page",
  "pasteHint": "Copy rows in Excel or Google Sheets (Ctrl+C), then press Ctrl+V anywhere here (Cmd+C / Cmd+V on a Mac).",
+ "pasteHintTouch": "Copy rows in Excel or Google Sheets, then tap “Paste rows from clipboard”. Or press and hold a job role field and choose Paste.",
  "emptyTeam": "No people yet. Add a person, upload a file or paste rows from Excel.",
  "sHiMed": "The High threshold should be above the Medium threshold.",
  "toolsAria": "More views",

@@ -28,3 +28,21 @@ describe('texts DE / EN', () => {
     expect([...used].filter(k => !(k in de))).toEqual([]);
   });
 });
+
+describe('singular after the number 1', () => {
+  it('fixes "1 months" / "1 Monate" in every message, and leaves other numbers alone', async () => {
+    const { translate } = await import('../../src/i18n');
+    expect(translate('en', 'gLate', 1)).toBe('Too late: empty for 1 month');
+    expect(translate('de', 'gLate', 1)).toBe('Zu spät: 1 Monat unbesetzt');
+    expect(translate('en', 'gEarly', 1)).toBe('Too early: two salaries for 1 month');
+    expect(translate('de', 'gEarly', 1)).toBe('Zu früh: 1 Monat doppeltes Gehalt');
+    expect(translate('en', 'startIn', 1)).toBe('Start in 1 month');
+    expect(translate('de', 'startIn', 1)).toBe('Start in 1 Monat');
+    expect(translate('en', 'startLate', 1)).toBe('1 month overdue');
+    expect(translate('de', 'startLate', 1)).toBe('1 Monat überfällig');
+    expect(translate('de', 'yN', 1)).toBe('1 Jahr');
+    expect(translate('en', 'gLate', 11)).toBe('Too late: empty for 11 months');
+    expect(translate('de', 'startIn', 21)).toBe('Start in 21 Monaten');
+    expect(translate('en', 'startLate', 2)).toBe('2 months overdue');
+  });
+});

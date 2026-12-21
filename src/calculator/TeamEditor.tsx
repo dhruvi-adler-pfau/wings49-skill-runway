@@ -259,7 +259,8 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
 
       <div className="or-divider"><span>{t('gDivider')}</span></div>
       <div className="paste-row">
-        <p className="note cols-hint">{t('pasteHint')}</p>
+        {/* Keyboard hint on computers, a tap hint on touchscreens (switched in CSS, so it is right from the first paint). */}
+        <p className="note cols-hint"><span className="hint-keys">{t('pasteHint')}</span><span className="hint-touch">{t('pasteHintTouch')}</span></p>
         {canReadClipboard && <button type="button" className="chip-btn" onClick={() => void pasteFromClipboard()}><IconClipboard width={15} height={15} /> {t('pasteBtn')}</button>}
       </div>
 

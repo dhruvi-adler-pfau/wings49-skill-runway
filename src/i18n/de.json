@@ -358,6 +358,7 @@
  "errP": "Bitte laden Sie die Seite neu. Ihre Eingaben wurden nicht gesendet.",
  "errBtn": "Seite neu laden",
  "pasteHint": "Zeilen in Excel oder Google Sheets kopieren (Strg+C), dann hier irgendwo Strg+V drücken (Cmd+C / Cmd+V auf dem Mac).",
+ "pasteHintTouch": "Zeilen in Excel oder Google Sheets kopieren, dann auf „Zeilen aus Zwischenablage einfügen“ tippen. Oder lange auf ein Feld „Beruf“ drücken und „Einfügen“ wählen.",
  "emptyTeam": "Noch keine Personen. Fügen Sie eine Person hinzu, laden Sie eine Datei hoch oder fügen Sie Zeilen aus Excel ein.",
  "sHiMed": "Die Schwelle für „Hoch“ sollte über der für „Mittel“ liegen.",
  "toolsAria": "Weitere Ansichten",

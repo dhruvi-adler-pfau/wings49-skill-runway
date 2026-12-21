@@ -88,6 +88,13 @@ const saveUndo = (s: CalcState, message: UndoKey, count = 0): UndoEntry => ({
 /** True when the list holds something the user typed or loaded (not only empty rows). */
 const hasContent = (rows: PersonInput[]) => rows.some(r => r.role.trim() || r.birthYear !== null || r.age !== null);
 
+/** True when the rows are exactly the built-in example people (e.g. a saved list that was never changed). */
+const key = (r: PersonInput) => [r.role, r.birthYear, r.birthMonth, r.dept, r.importance].join('|');
+const isExampleList = (rows: PersonInput[]) => {
+  const ex = sampleSmall();
+  return rows.length === ex.length && rows.every((r, i) => key(r) === key(ex[i]));
+};
+
 const changed = (s: CalcState, rows: PersonInput[]): CalcState => ({ ...s, rows, example: false, stale: s.snapshot !== null, error: null });
 
 export function reducer(s: CalcState, a: Action): CalcState {
@@ -139,7 +146,7 @@ export function reducer(s: CalcState, a: Action): CalcState {
     case 'resetSettings':
       return { ...s, settings: defaultSettings() };
     case 'restore':
-      return { ...s, rows: a.rows.slice(0, MAX_PEOPLE), example: false, settings: a.settings, label: a.label, notes: [], error: null, snapshot: null, stale: false, showErrors: false, undo: null };
+      return { ...s, rows: a.rows.slice(0, MAX_PEOPLE), example: isExampleList(a.rows), settings: a.settings, label: a.label, notes: [], error: null, snapshot: null, stale: false, showErrors: false, undo: null };
     case 'undo': {
       const u = s.undo;
       if (!u) return s;

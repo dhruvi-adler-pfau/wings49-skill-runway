@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { marketGroups, metrics, priorityList } from '../core/analysis';
 import { routes } from '../core/calc';
 import type { Band, PersonResult, Settings } from '../core/types';
@@ -86,20 +86,25 @@ function Summary({ M, S, runId }: { M: PersonResult[]; S: Settings; runId: numbe
 function CountUp({ value, runId }: { value: number; runId: number }) {
   const [shown, setShown] = useState(value);
   const from = useRef(0);
-  useEffect(() => {
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // Runs before the browser paints, so the final number never flashes before the count-up starts.
+  useLayoutEffect(() => {
     const start = from.current;
     from.current = value;
-    if (reduce || start === value) { setShown(value); return; }
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || start === value || document.hidden) { setShown(value); return; }
+    setShown(start);
     let raf = 0;
     const t0 = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / 600);
+    const step = () => {
+      const k = Math.min(1, Math.max(0, (performance.now() - t0) / 600));
       setShown(Math.round(start + (value - start) * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    // Safety net: the exact number is always shown, even if the browser draws no frames
+    // (a tab in the background, a page embedded out of view, a very busy device).
+    const done = window.setTimeout(() => { cancelAnimationFrame(raf); setShown(value); }, 900);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(done); };
   }, [value, runId]);
   return <>{shown}</>;
 }

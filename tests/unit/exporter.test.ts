@@ -118,6 +118,13 @@ describe('list editing with undo', () => {
     // Loading an example list again makes it replaceable again.
     expect(reducer(loaded, { type: 'load', rows: [p({ role: 'X' })], label: ['lblEx'] }).example).toBe(true);
   });
+  it('a saved list that is still the untouched examples stays replaceable after a reload; an edited one does not', () => {
+    const start = initialState();
+    const restored = reducer(start, { type: 'restore', rows: start.rows.map(r => ({ ...r, uid: 'x' + r.uid })), settings: start.settings, label: ['lblEx'] });
+    expect(restored.example).toBe(true);
+    const edited = start.rows.map((r, i) => (i === 0 ? { ...r, role: 'Mine' } : r));
+    expect(reducer(start, { type: 'restore', rows: edited, settings: start.settings, label: ['lblEx'] }).example).toBe(false);
+  });
   it('editing after calculating marks results as out of date; undo keeps calculation state', () => {
     let s = reducer(initialState(), { type: 'calculate' });
     s = reducer(s, { type: 'update', index: 0, patch: { role: 'X' } });

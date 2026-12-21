@@ -17,8 +17,13 @@ export const isLang = (v: unknown): v is Lang => v === 'de' || v === 'en';
 export function translate(lang: Lang, key: TextKey, ...args: (string | number)[]): string {
   let s = (DICTS[lang][key] ?? DICTS.de[key] ?? key) as string;
   args.forEach((a, i) => { s = s.split('{' + i + '}').join(String(a)); });
-  return s;
+  return args.length ? singular(s) : s;
 }
+
+const ONE: Record<string, string> = { months: 'month', years: 'year', Monate: 'Monat', Monaten: 'Monat', Jahre: 'Jahr', Jahren: 'Jahr' };
+/** "1 months" → "1 month", "in 1 Monaten" → "in 1 Monat"; 11, 21 or 1,5 are left alone. */
+export const singular = (s: string): string =>
+  s.replace(/(^|[^\d.,])1 (months|Monaten|Monate|years|Jahren|Jahre)(?![\p{L}])/gu, (_, pre: string, w: string) => pre + '1 ' + ONE[w]);
 
 export const monthNames = (lang: Lang): string[] => DICTS[lang].mons;
 
