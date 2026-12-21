@@ -1,0 +1,12 @@
+// Cloudflare Workers (static assets) settings. Used by the Git-connected build:
+//   build command  npm run release      deploy command  npx wrangler deploy
+// dist/_headers carries the security headers; 404.html files give real 404 pages.
+{
+  "name": "wings49-skill-runway",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
