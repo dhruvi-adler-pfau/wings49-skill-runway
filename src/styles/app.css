@@ -937,13 +937,29 @@ table.turn tfoot th, table.turn tfoot td { padding: 11px 14px; border-top: 1.5px
 /* intro */
 .game-intro { padding: 10px 4px 2px; }
 .game-how { list-style: none; padding: 0; margin: 6px 0 18px; display: grid; gap: 12px; }
-.game-how li { display: flex; align-items: center; gap: 14px; font-size: 15.5px; animation: gm-up .5s var(--ease-out, ease) both; }
+.game-how li { position: relative; display: flex; align-items: center; gap: 14px; font-size: 15.5px; line-height: 1.4; animation: gm-up .5s var(--ease-out, ease) both; }
+/* Step pictures: small scenes in the game's own style, with a gold step number on the corner. */
+.gh-pic { flex-shrink: 0; width: 72px; height: 44px; padding: 6px 7px; box-sizing: content-box; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+.gh-n { position: absolute; left: 76px; top: -5px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #CAAF66; color: #2A0E4A; font-size: 11.5px; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.gh-walker { animation: gh-walk 2.4s ease-in-out infinite; }
+@keyframes gh-walk { 0% { transform: translateX(0); } 75%, 100% { transform: translateX(30px); opacity: 0; } 65% { opacity: 1; } }
+.gh-tap { transform-box: fill-box; transform-origin: center; animation: gh-tap 1.6s ease-out infinite; }
+@keyframes gh-tap { 0% { transform: scale(.5); opacity: 1; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
+.gh-zone { animation: gw-glow 1.2s ease-in-out infinite; }
+.gh-lost { opacity: .7; }
+/* Hearts: start with three, then the right one fades away, then the middle one; one is left.
+   After a pause all three come back and it starts again. */
+.gh-heart { transform-box: fill-box; transform-origin: center; }
+.gh-heart.h3 { animation: gh-lose3 6s ease-in-out infinite; }
+.gh-heart.h2 { animation: gh-lose2 6s ease-in-out infinite; }
+.gh-heart.h1 { animation: gh-last 6s ease-in-out infinite; }
+@keyframes gh-lose3 { 0%, 18% { opacity: 1; transform: scale(1); } 30%, 88% { opacity: 0; transform: scale(.55); } 96%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes gh-lose2 { 0%, 42% { opacity: 1; transform: scale(1); } 54%, 88% { opacity: 0; transform: scale(.55); } 96%, 100% { opacity: 1; transform: scale(1); } }
+/* The last heart left gives a small worried beat. */
+@keyframes gh-last { 0%, 60%, 74%, 100% { transform: scale(1); } 64% { transform: scale(1.15); } 68% { transform: scale(.96); } 71% { transform: scale(1.08); } }
 .game-how li:nth-child(2) { animation-delay: .12s; }
 .game-how li:nth-child(3) { animation-delay: .24s; }
 @keyframes gm-up { from { opacity: 0; transform: translateY(12px); } }
-.gh-ico { position: relative; flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, .1); display: grid; place-items: center; font-size: 22px; color: #FFD98A; }
-.gh-ico.walk::before { content: ""; width: 14px; height: 22px; border-radius: 7px 7px 3px 3px; background: #8B6BB5; box-shadow: 0 -8px 0 -3px #E8B88E; animation: gw-bob .45s ease-in-out infinite; }
-.gh-ico.zone::before { content: ""; width: 30px; height: 12px; border-radius: 6px; background: #4ADE80; animation: gw-glow 1.2s ease-in-out infinite; }
 .game-go, .game-again { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 12px 28px; font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
 .game-go { border: 0; background: #fff; color: var(--p); box-shadow: 0 0 0 4px rgba(202, 175, 102, .45); }
 .game-go svg { fill: currentColor; }
@@ -1043,7 +1059,6 @@ table.turn tfoot th, table.turn tfoot td { padding: 11px 14px; border-top: 1.5px
 .game-mult { font-weight: 800; font-size: 13px; color: #2A1046; background: #FFD98A; border-radius: 999px; padding: 1px 9px; animation: gm-pop .5s var(--ease-spring, ease); }
 .game-levels-hint { font-size: 13.5px; color: var(--tint2); margin: -6px 0 16px; }
 .game-best { font-size: 13px; color: #FFD98A; margin-top: 10px; }
-.gh-ico.heart { color: #F87171; }
 
 /* level card */
 .game-level { text-align: center; padding: 18px 8px 4px; animation: gm-banner-c .55s var(--ease-spring, ease) both; }
@@ -1100,3 +1115,6 @@ table.turn tfoot th, table.turn tfoot td { padding: 11px 14px; border-top: 1.5px
   .more-tools .tabs button { flex: 1 1 45%; border-bottom: 1.5px solid var(--line); margin-bottom: 0; }
   .more-tools .tabs button[aria-selected="true"] { border-bottom: 3px solid var(--gold); }
 }
+
+/* Game: one small mark per month under the road, so the timing can be read exactly. */
+.gw-mtick { stroke: rgba(255,255,255,.35); stroke-width: 1.5; }

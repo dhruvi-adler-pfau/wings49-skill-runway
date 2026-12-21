@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { Rich, useI18n } from '../i18n';
 import { IconPlay, IconX } from './Icons';
 import { Scene } from './Scene';
@@ -165,6 +165,10 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
   const head = useRef<HTMLHeadingElement>(null);
   const hireBtn = useRef<HTMLButtonElement>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
+  /** Exact clock, kept outside React so a press is measured at the moment it happens, not at the last render. */
+  const mRef = useRef(0);
+  const frameAt = useRef(0);
+  const pressed = useRef(false);
   const r = rounds[idx];
 
   // Focus follows the action, so Space or Enter always does the obvious thing.
@@ -178,11 +182,13 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (phase !== 'run') return;
     let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      setM(v => v - dt * r.speed);
+    frameAt.current = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - frameAt.current) / 1000);
+      frameAt.current = now;
+      mRef.current -= dt * r.speed;
+      setM(mRef.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -205,7 +211,8 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
     if (r.surpriseAt !== null && !surprised && press === null && m <= r.surpriseAt) {
       setSurprised(true);
       setFlash('surprise');
-      setM(v => v - JUMP);
+      mRef.current -= JUMP;
+      setM(mRef.current);
       return;
     }
     // Risky market: halfway through the search the candidate says no.
@@ -214,7 +221,7 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
       setFlash('dropout');
     }
     // Nobody hired by retirement: the search starts then (too late).
-    if (press === null && m <= 0) { setPress(0); return; }
+    if (press === null && m <= 0) { pressed.current = true; setPress(0); return; }
     // The round ends once the person has retired and the newcomer has arrived.
     if (press !== null && m <= Math.min(0, press - effLead)) {
       const j = judge(press - effLead, r.zone);
@@ -229,6 +236,8 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
 
   const startRound = (i: number, rs = rounds) => {
     setIdx(i);
+    mRef.current = rs[i].start;
+    pressed.current = false;
     setM(rs[i].start);
     setPress(null);
     setSurprised(false);
@@ -242,7 +251,19 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
     setBest(bestScore);
     setPhase('end');
   };
-  const hire = () => { if (phase === 'run' && press === null) setPress(Math.max(0, m)); };
+  /** Measures the press at this exact moment: the last frame's value minus the time since that frame. */
+  const hire = () => {
+    if (phase !== 'run' || pressed.current) return;
+    pressed.current = true;
+    const since = Math.min(0.1, (performance.now() - frameAt.current) / 1000);
+    setPress(Math.max(0, mRef.current - since * r.speed));
+  };
+  // Mouse and touch count when the finger goes down (a click only fires on release, which felt late).
+  const onPointer = (e: PointerEvent) => { if (e.button === 0) hire(); };
+  // Space normally fires on key release; take it (and Enter) on key down instead.
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) hire(); }
+  };
   const next = () => {
     if (lives <= 0 || idx + 1 >= rounds.length) return finish();
     if (rounds[idx + 1].level !== r.level) { setIdx(idx + 1); setPhase('level'); return; }
@@ -257,16 +278,20 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
 
   /* scene positions */
   const X = (months: number) => EXIT_X - (Math.max(0, months) / r.start) * (EXIT_X - ROAD_X);
-  const left = Math.max(0, Math.ceil(m));
+  // Rounded to the nearest month, the same way the result is judged, so "12" really means month 12.
+  const left = Math.max(0, Math.round(m));
   const arrival = press !== null ? press - effLead : null;
   const arrived = arrival !== null && m <= arrival;
   const retired = m <= 0;
   const searchLen = r.lead + (dropped ? r.dropout : 0);
   const hiringPct = press !== null && !arrived ? Math.min(100, ((press - m) / searchLen) * 100) : 0;
   const showZone = !r.fog || press !== null;
-  const zoneL = X(r.lead + r.zone), zoneR = X(r.lead), bullL = X(r.lead + r.zone / 2 + 0.6), bullR = X(r.lead + r.zone / 2 - 0.6);
+  // The zone already includes the months a dropped-out candidate costs, so hitting it is always right.
+  const zoneL = X(effLead + r.zone), zoneR = X(effLead), bullL = X(effLead + r.zone / 2 + 0.6), bullR = X(effLead + r.zone / 2 - 0.6);
   const ticks: number[] = [];
   for (let k = 0; k <= r.start; k += 6) ticks.push(k);
+  const minor: number[] = [];
+  for (let k = 0; k <= r.start; k++) minor.push(k);
 
   const kindText = (o: Outcome) => (o.kind === 'bull' ? t('gBull') : o.kind === 'zone' ? t('gPerfect') : o.kind === 'early' ? t('gEarly', o.months) : t('gLate', o.months));
   const stars = won && total >= 2500 ? 3 : total >= 1200 ? 2 : 1;
@@ -291,9 +316,9 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
       {phase === 'intro' && (
         <div className="game-intro">
           <ol className="game-how">
-            <li><span className="gh-ico walk" aria-hidden="true" /><span>{t('gameHow1')}</span></li>
-            <li><span className="gh-ico zone" aria-hidden="true" /><span><Rich text={t('gameHow2')} /></span></li>
-            <li><span className="gh-ico heart" aria-hidden="true">♥</span><span><Rich text={t('gameHow3')} /></span></li>
+            <li><HowPic kind="walk" /><span className="gh-n" aria-hidden="true">1</span><span>{t('gameHow1')}</span></li>
+            <li><HowPic kind="zone" /><span className="gh-n" aria-hidden="true">2</span><span><Rich text={t('gameHow2')} /></span></li>
+            <li><HowPic kind="lives" /><span className="gh-n" aria-hidden="true">3</span><span><Rich text={t('gameHow3')} /></span></li>
           </ol>
           <p className="game-levels-hint">{t('gameHowLevels', LEVELS.length)}</p>
           <button type="button" className="game-go" onClick={() => startRound(0)}><IconPlay width={18} height={18} /> {t('gameGo')}</button>
@@ -325,7 +350,7 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="game-stage" onClick={hire}>
+          <div className="game-stage" onPointerDown={onPointer}>
             <svg className={'game-svg' + (phase === 'run' ? ' running' : '') + (flash === 'surprise' ? ' shake' : '')} viewBox="0 0 520 270" aria-hidden="true">
               <defs>
                 <radialGradient id="gw-sun"><stop offset=".5" stopColor="#FFE7A8" /><stop offset="1" stopColor="#FFE7A8" stopOpacity="0" /></radialGradient>
@@ -366,6 +391,7 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
                 </g>
               )}
 
+              {minor.map(k => <line key={'m' + k} x1={X(k)} x2={X(k)} y1={ROAD_Y + 48} y2={ROAD_Y + (k % 6 ? 52 : 55)} className="gw-mtick" />)}
               {ticks.map(k => <text key={k} x={X(k)} y="262" textAnchor="middle" className="gw-tick">{k}</text>)}
 
               {press !== null && <circle cx={X(press)} cy={ROAD_Y + 24} r="6" className="gw-press" />}
@@ -402,9 +428,9 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
               <>
                 <div className="game-info">
                   <span className="game-months"><b className="num">{left}</b> {t('gameLeft')}</span>
-                  <span className={'game-takes' + (r.shortage ? ' short' : '')}>{t('gameTakes', r.lead)}</span>
+                  <span className={'game-takes' + (r.shortage ? ' short' : '')}>{r.dropout ? t('gameTakesRisk', r.lead, r.dropout) : t('gameTakes', r.lead)}</span>
                 </div>
-                <button ref={hireBtn} type="button" className="game-hire" onClick={e => { e.stopPropagation(); hire(); }}>{t('gameHire')}</button>
+                <button ref={hireBtn} type="button" className="game-hire" onPointerDown={e => { e.stopPropagation(); onPointer(e); }} onKeyDown={onKey} onClick={hire}>{t('gameHire')}</button>
               </>
             )}
             {phase === 'run' && press !== null && (
@@ -445,6 +471,45 @@ function RunwayGame({ onClose }: { onClose: () => void }) {
         </div>
       )}
     </section>
+  );
+}
+
+const HEART = 'M8 14.2 2.3 8.6A3.5 3.5 0 0 1 8 4a3.5 3.5 0 0 1 5.7 4.6z';
+
+/** Small pictures for the "how to play" steps, drawn in the same style as the game itself. */
+function HowPic({ kind }: { kind: 'walk' | 'zone' | 'lives' }) {
+  return (
+    <svg className={'gh-pic ' + kind} viewBox="0 0 72 44" aria-hidden="true">
+      {kind !== 'lives' && <>
+        <rect x="2" y="30" width="68" height="10" rx="3" fill="#1E0B33" />
+        <line x1="6" y1="35" x2="66" y2="35" stroke="#CAAF66" strokeWidth="1.2" strokeDasharray="4 3" opacity=".7" />
+      </>}
+      {kind === 'walk' && <>
+        <rect x="61" y="10" width="1.6" height="22" rx=".8" fill="#FFD98A" />
+        <path d="M62.6 10l7 2.6-7 2.6z" fill="#FFD98A" />
+        <g className="gh-walker">
+          <path d="M14 32V21a6 6 0 0 1 12 0v11z" fill="#8B6BB5" />
+          <circle cx="20" cy="11" r="4" fill="#E8B88E" />
+          <path d="M15.5 10a4.5 4.5 0 0 1 9 0z" fill="#CAAF66" />
+        </g>
+      </>}
+      {kind === 'zone' && <>
+        <rect className="gh-zone" x="16" y="31" width="40" height="8" rx="2.5" fill="#4ADE80" />
+        <rect x="31" y="31" width="10" height="8" rx="1.5" fill="#BBF7D0" />
+        <circle className="gh-tap" cx="36" cy="18" r="7" fill="none" stroke="#fff" strokeWidth="1.6" />
+        <circle cx="36" cy="18" r="2.6" fill="#fff" />
+      </>}
+      {kind === 'lives' && <>
+        {/* Outer groups place the hearts; the CSS animation moves only the inner shape. */}
+        {/* Each slot: a dashed outline (the empty life) under a full heart; hearts 3, then 2 fade away, one is left. */}
+        {[6, 26, 46].map((x, i) => (
+          <g key={x} transform={`translate(${x} 10) scale(1.35)`}>
+            {i > 0 && <path className="gh-lost" d={HEART} fill="none" stroke="#F87171" strokeWidth="1.1" strokeDasharray="1.8 1.3" />}
+            <path className={'gh-heart h' + (i + 1)} d={HEART} fill="#F87171" stroke="#F87171" strokeWidth="1.3" strokeLinejoin="round" />
+          </g>
+        ))}
+      </>}
+    </svg>
   );
 }
 
