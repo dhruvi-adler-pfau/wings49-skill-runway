@@ -46,8 +46,8 @@ export function SiteHeader({ page }: { page: Page }) {
         </a>
         <nav className="links" aria-label={t('navAria')}>
           <a href={anchor('how')}>{t('navHow')}</a>
-          <a href={anchor('calculator')}>{t('navCalc')}</a>
           <a href={anchor('privacy')}>{t('navPriv')}</a>
+          <a href={anchor('calculator')}>{t('navCalc')}</a>
           <a href={anchor('report')}>{t('navReport')}</a>
         </nav>
         <LangSwitch />

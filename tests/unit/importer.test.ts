@@ -33,8 +33,15 @@ describe('CSV import', () => {
     }
   });
   it('CSV template: comma for English, semicolon for German', () => {
-    expect(templateCsv('en').replace(/^\uFEFF/, '')).toBe('Job Role,Birth Year,Birth Month,Department,Importance,Years of Experience,Certificates\r\n');
+    expect(templateCsv('en').replace(/^\uFEFF/, '')).toBe('Job role,Birth year,Birth month,Department,Importance,Years of experience,Certificates\r\n');
     expect(templateCsv('de').replace(/^\uFEFF/, '')).toBe('Beruf;Geburtsjahr;Geburtsmonat;Abteilung;Wichtigkeit;Berufserfahrung (Jahre);Zertifikate\r\n');
+  });
+  it('template, team export and the table on the page use the same column names in the same order', async () => {
+    const en = (await import('../../src/i18n/en.json')).default as unknown as Record<string, string>;
+    const de = (await import('../../src/i18n/de.json')).default as unknown as Record<string, string>;
+    const keys = ['thRole', 'thYear', 'thMonth', 'thDept', 'thImp', 'thExp', 'thCerts'];
+    expect(keys.map(k => en[k])).toEqual(templateHeader('en'));
+    expect(keys.map(k => de[k])).toEqual(templateHeader('de'));
   });
   it('Excel template: the team sheet has only the column headings', async () => {
     const XLSX = await import('xlsx');

@@ -49,10 +49,10 @@ export function CalculatorPage() {
             <p>{t('privSub')}</p>
           </div>
           <ul className="priv-grid">
-            <li className="reveal"><IconLock width={26} height={26} /><h3>{t('priv1h')}</h3><p>{t('priv1p')}</p></li>
-            <li className="reveal"><IconEyeOff width={26} height={26} /><h3>{t('priv2h')}</h3><p>{t('priv2p')}</p></li>
-            <li className="reveal"><IconUserX width={26} height={26} /><h3>{t('priv3h')}</h3><p>{t('priv3p')}</p></li>
-            <li className="reveal"><IconCheck width={26} height={26} /><h3>{t('priv4h')}</h3><p>{t('priv4p')}</p></li>
+            <li className="reveal"><span className="pv-ico" aria-hidden="true"><IconLock width={24} height={24} /></span><h3>{t('priv1h')}</h3><p>{t('priv1p')}</p></li>
+            <li className="reveal"><span className="pv-ico" aria-hidden="true"><IconEyeOff width={24} height={24} /></span><h3>{t('priv2h')}</h3><p>{t('priv2p')}</p></li>
+            <li className="reveal"><span className="pv-ico" aria-hidden="true"><IconUserX width={24} height={24} /></span><h3>{t('priv3h')}</h3><p>{t('priv3p')}</p></li>
+            <li className="reveal"><span className="pv-ico" aria-hidden="true"><IconCheck width={24} height={24} /></span><h3>{t('priv4h')}</h3><p>{t('priv4p')}</p></li>
           </ul>
         </div>
       </section>

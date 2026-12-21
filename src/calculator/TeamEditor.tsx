@@ -6,7 +6,7 @@ import { MAX_FILE_MB, MAX_PEOPLE } from '../core/settings';
 import type { Importance, PersonInput, Settings } from '../core/types';
 import { BA_DATA, matcher, sample50, sampleSmall } from '../data';
 import { monthNames, Rich, useI18n, type TextKey } from '../i18n';
-import { IconAlert, IconCalc, IconDownload, IconPlus, IconShield, IconUpload, IconX } from '../components/Icons';
+import { IconAlert, IconCalc, IconClipboard, IconDownload, IconPlus, IconShield, IconUpload, IconX } from '../components/Icons';
 import { downloadBlob, downloadText } from './download';
 import type { Action, CalcState } from './state';
 
@@ -45,6 +45,7 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
   const { t, lang } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [allRows, setAllRows] = useState(false);
@@ -115,10 +116,29 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
     }
   }
 
+  // A file picked before the page finished loading (React not yet attached) would otherwise be lost.
+  useEffect(() => {
+    const input = fileRef.current;
+    const early = input?.files?.[0];
+    if (input && early) { void handleFile(early); input.value = ''; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const onDrag = (e: DragEvent, on: boolean) => {
     if (!Array.from(e.dataTransfer?.types ?? []).includes('Files')) return;
     e.preventDefault();
     setDragging(on);
+  };
+
+  /** Add pasted rows at a position; an empty row there is filled instead of pushed down. */
+  const pasteRows = (parsed: PersonInput[], index: number) => {
+    if (!parsed.length) { dispatch({ type: 'error', error: ['pasteNone'] }); return; }
+    dispatch({ type: 'insert', index: Math.max(0, index), rows: parsed });
+  };
+  /** Pasting outside the table adds the rows at the end (filling a trailing empty row). */
+  const endIndex = () => {
+    const last = rows[rows.length - 1];
+    return last && !last.role.trim() && last.birthYear === null && last.age === null ? rows.length - 1 : rows.length;
   };
 
   /** Rows copied from Excel or Google Sheets are added at the row the user pasted into. */
@@ -128,10 +148,40 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
     const parsed = parsePasted(e.clipboardData.getData('text/plain'), S.year);
     if (parsed === null) return; // a single value: normal paste into the field
     e.preventDefault();
-    if (!parsed.length) return;
-    const index = Array.from(bodyRef.current.children).indexOf(tr);
-    dispatch({ type: 'insert', index: Math.max(0, index), rows: parsed });
+    pasteRows(parsed, Array.from(bodyRef.current.children).indexOf(tr));
   };
+
+  // Ctrl+V anywhere on the page (not while typing in another field) also works, even with an empty list.
+  const pasteRef = useRef({ pasteRows, endIndex, year: S.year });
+  pasteRef.current = { pasteRows, endIndex, year: S.year };
+  useEffect(() => {
+    const onDocPaste = (e: globalThis.ClipboardEvent) => {
+      if (e.defaultPrevented) return;
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], dialog[open]')) return;
+      const parsed = parsePasted(e.clipboardData?.getData('text/plain') ?? '', pasteRef.current.year);
+      if (parsed === null) return;
+      e.preventDefault();
+      sectionRef.current?.scrollIntoView({ block: 'nearest' });
+      pasteRef.current.pasteRows(parsed, pasteRef.current.endIndex());
+    };
+    document.addEventListener('paste', onDocPaste);
+    return () => document.removeEventListener('paste', onDocPaste);
+  }, []);
+
+  // The paste button needs the asynchronous clipboard API; shown only where the browser has it.
+  const [canReadClipboard, setCanReadClipboard] = useState(false);
+  useEffect(() => { setCanReadClipboard(typeof navigator !== 'undefined' && !!navigator.clipboard?.readText); }, []);
+  async function pasteFromClipboard() {
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      dispatch({ type: 'error', error: ['pasteBlocked'] });
+      return;
+    }
+    pasteRows(parsePasted(text, S.year) ?? [], endIndex());
+  }
 
   const warnings: string[] = [];
   if (incomplete) warnings.push(t(incomplete === 1 ? 'wInc1' : 'wIncN', incomplete));
@@ -147,6 +197,7 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
 
   return (
     <section
+      ref={sectionRef}
       className={'card team' + (dragging ? ' dragging' : '')}
       aria-labelledby="sr-team-h"
       onDragEnter={e => onDrag(e, true)}
@@ -163,7 +214,7 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
         </div>
       </div>
 
-      <ol className="stepper" aria-label={t('gStepsH')}>
+      <ol className="stepper reveal" aria-label={t('gStepsH')}>
         <li className="step">
           <span className="step-n" aria-hidden="true">1</span>
           <h4>{t('g1h')}</h4>
@@ -180,10 +231,10 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
           <div className="step-act">
             <div className="sheet-prev" aria-hidden="true">
               <div className="sheet-row head">
-                <span className="req">{t('thRole')}</span><span className="req">{t('thYear')}</span><span>{t('thImp')}</span>
+                <span className="req">{t('thRole')}</span><span className="req">{t('thYear')}</span><span>{t('thMonth')}</span><span className="more">…</span>
               </div>
-              <div className="sheet-row"><span /><span /><span /></div>
-              <div className="sheet-row"><span /><span /><span /></div>
+              <div className="sheet-row"><span /><span /><span /><span className="more" /></div>
+              <div className="sheet-row"><span /><span /><span /><span className="more" /></div>
             </div>
             <span className="sheet-key"><i aria-hidden="true" /> {t('gNeeded')}</span>
           </div>
@@ -207,7 +258,10 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
       <p className="privacy-line"><IconShield width={16} height={16} /> <span>{t('privacyNote')} {t('dataLocal')} <a href="#privacy">{t('privMore')}</a></span></p>
 
       <div className="or-divider"><span>{t('gDivider')}</span></div>
-      <p className="note cols-hint">{t('pasteHint')}</p>
+      <div className="paste-row">
+        <p className="note cols-hint">{t('pasteHint')}</p>
+        {canReadClipboard && <button type="button" className="chip-btn" onClick={() => void pasteFromClipboard()}><IconClipboard width={15} height={15} /> {t('pasteBtn')}</button>}
+      </div>
 
       {hasRows ? (
         <div className={'entry-wrap' + (state.full ? ' full' : '')}>
@@ -216,9 +270,9 @@ export function TeamEditor({ state, dispatch, onCalculate, remember, onRemember 
               <tr>
                 <th className="c-n" scope="col">#</th>
                 <th scope="col">{t('thRole')}</th>
-                <th scope="col" className="c-dept">{t('thDept')}</th>
                 <th scope="col">{t('thYear')}</th>
                 <th scope="col">{t('thMonth')}</th>
+                <th scope="col" className="c-dept">{t('thDept')}</th>
                 <th scope="col">{t('thImp')}</th>
                 <th scope="col" className="c-exp">{t('thExp')}</th>
                 <th scope="col" className="c-certs">{t('thCerts')}</th>
@@ -330,9 +384,6 @@ const PersonRow = memo(function PersonRow({ row: r, index: i, issues, showErrors
         />
         {errText && <span className="row-err" id={errId}>{errText}</span>}
       </td>
-      <td className="c-dept" data-label={t('thDept')}>
-        <input type="text" list="sr-dl-dept" value={r.dept} maxLength={120} autoComplete="off" placeholder={t('deptPh')} aria-label={t('aDept', i + 1)} onChange={e => up({ dept: e.target.value })} />
-      </td>
       <td className="c-year" data-label={t('thYear')}>
         <input
           type="text" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={yearValue} placeholder={t('yearPh')} autoComplete="off"
@@ -346,6 +397,9 @@ const PersonRow = memo(function PersonRow({ row: r, index: i, issues, showErrors
           <option value="">{t('month')}</option>
           {monthNames(lang).map((m, k) => <option key={k} value={k + 1}>{m}</option>)}
         </select>
+      </td>
+      <td className="c-dept" data-label={t('thDept')}>
+        <input type="text" list="sr-dl-dept" value={r.dept} maxLength={120} autoComplete="off" placeholder={t('deptPh')} aria-label={t('aDept', i + 1)} onChange={e => up({ dept: e.target.value })} />
       </td>
       <td className="c-imp" data-label={t('thImp')}>
         <select value={r.importance} aria-label={t('aImp', i + 1)} onChange={e => up({ importance: e.target.value as Importance })}>

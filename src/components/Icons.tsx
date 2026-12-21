@@ -22,3 +22,4 @@ export const IconRepeat = (p: P) => <svg {...base(p)}><path d="M17 2l4 4-4 4" />
 export const IconPlay = (p: P) => <svg {...base(p)}><path d="M7 4v16l13-8z" /></svg>;
 export const IconEyeOff = (p: P) => <svg {...base(p)}><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>;
 export const IconUserX = (p: P) => <svg {...base(p)}><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0" /><path d="m17 8 4 4M21 8l-4 4" /></svg>;
+export const IconClipboard = (p: P) => <svg {...base(p)}><rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4V3h6v1" /><path d="M9 10h6M9 14h6M9 18h3" /></svg>;

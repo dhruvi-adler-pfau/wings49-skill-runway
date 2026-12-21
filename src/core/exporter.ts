@@ -2,7 +2,7 @@
  * CSV exports. Everything is built in the browser and handed to the user as a download;
  * nothing is sent anywhere. Cells are protected against spreadsheet formula injection.
  */
-import { csvToRecords, mapRecords, newUid, parseImportance } from './importer';
+import { csvToRecords, csvToRows, mapRecords, newUid, parseImportance, templateHeader } from './importer';
 import type { Importance, PersonInput } from './types';
 
 /** Quote a CSV cell. Cells that a spreadsheet would run as a formula get a leading apostrophe. */
@@ -25,9 +25,7 @@ const IMP: Record<'de' | 'en', Record<Importance, string>> = {
 
 /** The team list in the upload format, so it can be loaded again later. */
 export function teamCsv(rows: PersonInput[], lang: 'de' | 'en', currentYear: number): string {
-  const head = lang === 'de'
-    ? ['Beruf', 'Geburtsjahr', 'Geburtsmonat', 'Abteilung', 'Wichtigkeit', 'Berufserfahrung (Jahre)', 'Zertifikate']
-    : ['Job Role', 'Birth Year', 'Birth Month', 'Department', 'Importance', 'Years of Experience', 'Certificates'];
+  const head = templateHeader(lang);
   const body = rows
     .filter(r => r.role.trim() || r.birthYear !== null || r.age !== null)
     .map(r => [
@@ -48,25 +46,38 @@ const isYear = (v: number, now: number) => Number.isInteger(v) && v >= 1920 && v
 const isAge = (v: number) => Number.isInteger(v) && v >= 14 && v <= 90;
 
 /**
- * Rows copied from Excel / Google Sheets (tab-separated). With a header row the normal column
- * detection is used. Without one, columns are recognised by content: a 4-digit year, a month
- * 1–12, an importance word, the first text column is the role and the second the department.
- * Returns null when the text is a single plain value (normal paste).
+ * Rows copied from Excel / Google Sheets (tab-separated), or comma- or semicolon-separated text
+ * (a CSV opened in a text editor). With a header row the normal column detection is used. Without
+ * one, columns are recognised by content: a 4-digit year, a month 1–12, an importance word, the
+ * first text column is the role and the second the department.
+ * Returns null when the text is a single plain value (normal paste into a field), so a job title
+ * such as "Plumbing, heating, cooling" is still pasted as text.
  */
 export function parsePasted(text: string, currentYear: number): PersonInput[] | null {
-  const clean = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
-  const lines = clean.split('\n').filter(l => l.trim() !== '');
-  if (!lines.length || (lines.length === 1 && !lines[0].includes('\t'))) return null;
+  const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  if (!clean.trim()) return null;
+  const tabbed = clean.includes('\t');
+  const grid: string[][] = tabbed || !/[;,]/.test(clean)
+    ? clean.split('\n').filter(l => l.trim() !== '').map(l => l.split('\t'))
+    : csvToRows(clean).filter(r => r.some(c => c.trim() !== ''));
+  if (!grid.length) return null;
+  if (grid.length === 1) {
+    const cells = grid[0].map(c => c.trim()).filter(Boolean);
+    // One line: a row only if it has several cells and (without tabs) a plausible year or age.
+    const hasNumber = cells.some(c => { const n = Number(c); return isYear(n, currentYear) || isAge(n); });
+    if (cells.length < 2 || (!tabbed && !hasNumber)) return null;
+  }
 
   // With header row: reuse the file importer.
-  const asCsv = lines.map(l => l.split('\t').map(c => '"' + c.replace(/"/g, '""') + '"').join(';')).join('\n');
+  const asCsv = grid.map(r => r.map(c => '"' + c.replace(/"/g, '""') + '"').join(';')).join('\n');
   const mapped = mapRecords(csvToRecords(asCsv));
   if (mapped.rows.length) return mapped.rows;
-  if (mapped.warns[0]?.[0] !== 'fMissing') return [];
+  // A header was found but no usable rows under it. (A single line is never only a header.)
+  if (grid.length > 1 && mapped.warns[0]?.[0] !== 'fMissing') return [];
 
   const out: PersonInput[] = [];
-  for (const line of lines) {
-    const cells = line.split('\t').map(c => c.trim());
+  for (const row of grid) {
+    const cells = row.map(c => c.trim());
     let role = '', dept = '', year: number | null = null, month: number | null = null, age: number | null = null;
     let importance: Importance | null = null;
     for (const c of cells) {

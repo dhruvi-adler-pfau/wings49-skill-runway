@@ -52,6 +52,17 @@ describe('paste from a spreadsheet', () => {
   it('accepts an age column', () => {
     expect(parsePasted('Koch\t58\nMaler\t44', 2026)!.map(x => [x.age, x.birthYear])).toEqual([[58, null], [44, null]]);
   });
+  it('accepts comma- or semicolon-separated text, with or without a header', () => {
+    expect(parsePasted('Welder,1966,High\nCook,1990,Low', 2026)!.map(x => [x.role, x.birthYear, x.importance])).toEqual([['Welder', 1966, 'High'], ['Cook', 1990, 'Low']]);
+    expect(parsePasted('Beruf;Geburtsjahr\nMaurer;1970', 2026)!.map(x => [x.role, x.birthYear])).toEqual([['Maurer', 1970]]);
+    expect(parsePasted('"Plumbing, heating",1980,Medium', 2026)![0]).toMatchObject({ role: 'Plumbing, heating', birthYear: 1980 });
+  });
+  it('a single line is a row only when it looks like one; a job title with commas is pasted as text', () => {
+    expect(parsePasted('Plumbing, heating, cooling', 2026)).toBeNull();
+    expect(parsePasted('Welder;1966', 2026)![0]).toMatchObject({ role: 'Welder', birthYear: 1966 });
+    expect(parsePasted('Welder\t1966', 2026)![0]).toMatchObject({ role: 'Welder', birthYear: 1966 });
+    expect(parsePasted('   ', 2026)).toBeNull();
+  });
 });
 
 describe('list editing with undo', () => {

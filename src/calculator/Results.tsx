@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { marketGroups, metrics, priorityList } from '../core/analysis';
 import { routes } from '../core/calc';
 import type { Band, PersonResult, Settings } from '../core/types';
-import { Rich, useI18n } from '../i18n';
+import { fmt1, Rich, useI18n } from '../i18n';
 import { IconChart, IconChevron, IconInfo, IconRepeat, IconSliders } from '../components/Icons';
 import { levelLabel, retLabel, scoreText, timingClass, timingText } from './helpers';
 
@@ -135,8 +135,8 @@ function PriorityList({ M, S, onSelect }: { M: PersonResult[]; S: Settings; onSe
           <table className="data prio">
             <thead>
               <tr>
-                <th scope="col">{t('hRole')}</th><th scope="col">{t('hAge')}</th><th scope="col">{t('hRet')}</th><th scope="col">{t('hImp')}</th>
-                <th scope="col">{t('hUrg')}</th><th scope="col">{t('hMkt')}</th><th scope="col">{t('hStart')}</th><th scope="col"><span className="sr-only">{t('hDetails')}</span></th>
+                <th scope="col">{t('hRole')}</th><th scope="col">{t('hAge')}</th><th scope="col">{t('hRet')}</th><th scope="col" className="c-imp">{t('hImp')}</th>
+                <th scope="col">{t('hUrg')}</th><th scope="col">{t('hMkt')}</th><th scope="col">{t('hStart')}</th><th scope="col" className="c-go"><span className="sr-only">{t('hDetails')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -150,8 +150,8 @@ function PriorityList({ M, S, onSelect }: { M: PersonResult[]; S: Settings; onSe
                     </td>
                     <td className="num" data-label={t('hAge')}>{e.ageNow}</td>
                     <td className="num" data-label={t('hRet')}>{retLabel(e, lang)}</td>
-                    <td data-label={t('hImp')}>{t(e.importance)}</td>
-                    <td data-label={t('hUrg')}><span><span className={'pill ' + e.band}>{t(e.band)}</span> <span className="score-n num">{e.risk}</span></span></td>
+                    <td className="c-imp" data-label={t('hImp')}>{t(e.importance)}</td>
+                    <td data-label={t('hUrg')}><UrgencyGauge band={e.band} score={e.risk} /></td>
                     <td data-label={t('hMkt')}><span className={'pill ' + e.market}>{t(e.market)}</span></td>
                     <td data-label={t('hStart')}><span className={'timing ' + timingClass(r)}>{timingText(r, t)}</span></td>
                     <td className="c-go" aria-hidden="true"><IconChevron width={18} height={18} /></td>
@@ -213,8 +213,13 @@ function MarketTable({ M }: { M: PersonResult[] }) {
                   <td className="num" data-label={t('mHYou')}>{g.people}</td>
                   <td className="num" data-label={t('mH10')}>{g.r10}</td>
                   <td data-label={t('mHState')}>
-                    <span className={'pill ' + g.status}>{t(g.status)}</span>
-                    <div className="sub">{g.ba ? scoreText(g.ba, i18n) : t('noRating')}</div>
+                    <div className="mkt-cell">
+                      <span className={'pill ' + g.status}>{t(g.status)}</span>
+                      {g.ba && g.ba.score !== null
+                        ? <MarketMeter score={g.ba.score} status={g.status} label={scoreText(g.ba, i18n)} lang={lang} />
+                        : <span className="sub">{g.ba ? scoreText(g.ba, i18n) : t('noRating')}</span>}
+                      {g.ba?.closest && g.ba.score !== null && <span className="sub approx">{t('approxT')}</span>}
+                    </div>
                   </td>
                   <td data-label={t('mHMean')}>{t(g.ba ? (`mean_${g.status}` as 'mean_None') : 'mean_Nodata')}</td>
                 </tr>
@@ -231,5 +236,40 @@ function MarketTable({ M }: { M: PersonResult[] }) {
       <p className="note src">{t('mktSrc')}</p>
       <p className="note src">{t('mktList')}</p>
     </section>
+  );
+}
+
+/** Urgency as a ring that fills up to the score (0–100), with the band next to it. */
+export function UrgencyGauge({ band, score }: { band: Band; score: number }) {
+  const { t } = useI18n();
+  const v = Math.max(0, Math.min(100, score));
+  return (
+    <span className={'urg ' + band} title={t('urgTitle', score)}>
+      <span className="urg-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15" className="urg-bg" />
+          <circle cx="18" cy="18" r="15" className="urg-fg" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - v} transform="rotate(-90 18 18)" />
+        </svg>
+        <span className="urg-n num">{score}</span>
+      </span>
+      <span className="urg-l">{t(band)}</span>
+      <span className="sr-only">{t('urgTitle', score)}</span>
+    </span>
+  );
+}
+
+/** Bundesagentur shortage score (0–3) as a slim bar; the tick marks 2.0, where a shortage begins. */
+export function MarketMeter({ score, status, label, lang }: { score: number; status: string; label: string; lang: 'de' | 'en' }) {
+  const w = Math.max(0, Math.min(100, (score / 3) * 100));
+  return (
+    <span className={'mkt-meter ' + status} title={label}>
+      <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="100" height="8" rx="4" className="mm-bg" />
+        <rect width={w} height="8" rx="4" className="mm-fill" />
+        <rect x="66.2" y="0" width="1.4" height="8" className="mm-tick" />
+      </svg>
+      <span className="mm-v num" aria-hidden="true">{fmt1(score, lang)}<small>/3</small></span>
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }

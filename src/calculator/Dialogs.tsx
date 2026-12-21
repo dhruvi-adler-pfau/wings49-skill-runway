@@ -6,6 +6,7 @@ import { clamp, scenarioLimits, SETTING_LIMITS } from '../core/settings';
 import type { PersonResult, Settings } from '../core/types';
 import { fmt1, fmt2, Rich, useI18n, type TextKey } from '../i18n';
 import { levelLabel, retLabel, scoreText, timingClass, timingText } from './helpers';
+import { MarketMeter } from './Results';
 
 /* ---------------- Role detail ---------------- */
 
@@ -36,7 +37,8 @@ export function RoleDetail({ e, S }: { e: PersonResult; S: Settings }) {
           <>
             <p><strong>{t('hMkt')}:</strong> <span className={'pill ' + e.market}>{t(e.market)}</span> {e.ba.name} <span className="sub">({levelLabel(e.ba, lang)})</span></p>
             {lang === 'en' && e.ba.en && <p className="sub">{t('occEn', e.ba.en)}</p>}
-            <p className="sub">{scoreText(e.ba, i18n)}</p>
+            {e.ba.score !== null ? <MarketMeter score={e.ba.score} status={e.market} label={scoreText(e.ba, i18n)} lang={lang} /> : <p className="sub">{scoreText(e.ba, i18n)}</p>}
+            {e.ba.closest && e.ba.score !== null && <p className="sub">{t('approxT')}</p>}
             <p>{t(`mean_${e.market}` as TextKey)}</p>
           </>
         ) : (

@@ -209,11 +209,14 @@ export async function excelToRecords(buf: ArrayBuffer): Promise<Record<string, u
   return pick ? rowsToRecords(pick.rows) : [];
 }
 
-/** Column headings of the upload template. The template has no example rows, so nothing is counted by mistake. */
+/**
+ * Column headings of the upload template, the team export and the table on the page: same names,
+ * same order everywhere. The template has no example rows, so nothing is counted by mistake.
+ */
 export function templateHeader(lang: 'de' | 'en'): string[] {
   return lang === 'de'
     ? ['Beruf', 'Geburtsjahr', 'Geburtsmonat', 'Abteilung', 'Wichtigkeit', 'Berufserfahrung (Jahre)', 'Zertifikate']
-    : ['Job Role', 'Birth Year', 'Birth Month', 'Department', 'Importance', 'Years of Experience', 'Certificates'];
+    : ['Job role', 'Birth year', 'Birth month', 'Department', 'Importance', 'Years of experience', 'Certificates'];
 }
 
 /**
