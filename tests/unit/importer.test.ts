@@ -87,3 +87,33 @@ describe('real-world files', () => {
     expect(rows[0]).toMatchObject({ role: 'A', birthYear: 1962 });
   });
 });
+
+describe('blank birth months (the month must stay empty, nothing else may slide into it)', () => {
+  const EN = ['Job role', 'Birth year', 'Birth month', 'Department', 'Importance', 'Years of experience', 'Certificates'];
+  const DE = ['Beruf', 'Geburtsjahr', 'Geburtsmonat', 'Abteilung', 'Wichtigkeit', 'Berufserfahrung (Jahre)', 'Zertifikate'];
+  const data = [
+    ['Welder', '1966', '', 'Production', 'High', '12', 'Welding cert'],
+    ['Nurse', '1970', '5', 'Care', 'Medium', '8', ''],
+    ['Cook', '1988', '', '', 'Low', '3', ''],
+  ];
+  const expectRows = (rows: { role: string; birthYear: number | null; birthMonth: number | null; dept: string; importance: string; exp?: number | null; certs?: string }[]) => {
+    expect(rows.map(r => [r.role, r.birthYear, r.birthMonth, r.dept, r.importance, r.exp, r.certs])).toEqual([
+      ['Welder', 1966, null, 'Production', 'High', 12, 'Welding cert'],
+      ['Nurse', 1970, 5, 'Care', 'Medium', 8, ''],
+      ['Cook', 1988, null, '', 'Low', 3, ''],
+    ]);
+  };
+  it('CSV upload, English (comma) and German (semicolon)', () => {
+    expectRows(mapRecords(csvToRecords('\uFEFF' + [EN, ...data].map(r => r.join(',')).join('\r\n'))).rows);
+    const de = data.map(r => r.map(c => ({ High: 'Hoch', Medium: 'Mittel', Low: 'Niedrig' } as Record<string, string>)[c] ?? c));
+    expectRows(mapRecords(csvToRecords('\uFEFF' + [DE, ...de].map(r => r.join(';')).join('\r\n'))).rows);
+  });
+  it('Excel upload (blank cells really empty, numbers as numbers)', async () => {
+    const XLSX = await import('xlsx');
+    const aoa = [EN, ...data.map(r => r.map((c, i) => (c === '' ? null : [1, 2, 5].includes(i) ? Number(c) : c)))];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Team');
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    expectRows(mapRecords(await excelToRecords(buf)).rows);
+  });
+});

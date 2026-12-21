@@ -2,7 +2,7 @@
  * CSV exports. Everything is built in the browser and handed to the user as a download;
  * nothing is sent anywhere. Cells are protected against spreadsheet formula injection.
  */
-import { csvToRecords, csvToRows, mapRecords, newUid, parseImportance, templateHeader } from './importer';
+import { csvToRecords, csvToRows, mapRecords, newUid, parseImportance, parseMonth, rowsToRecords, templateHeader } from './importer';
 import type { Importance, PersonInput } from './types';
 
 /** Quote a CSV cell. Cells that a spreadsheet would run as a formula get a leading apostrophe. */
@@ -75,18 +75,40 @@ export function parsePasted(text: string, currentYear: number): PersonInput[] | 
   // A header was found but no usable rows under it. (A single line is never only a header.)
   if (grid.length > 1 && mapped.warns[0]?.[0] !== 'fMissing') return [];
 
+  // No header, but the rows follow the column order of the website and the template
+  // (job role, birth year, birth month, department, importance, years of experience, certificates):
+  // read them by position, with the same checks as a file upload. A blank cell stays blank.
+  const filled = grid.filter(r => r.some(c => c.trim() !== ''));
+  const yearIn = (r: string[]) => isYear(Number(r[1]?.trim() || NaN), currentYear);
+  const fits = (r: string[]) => {
+    const [role, year, month, dept, imp, exp] = [0, 1, 2, 3, 4, 5].map(i => r[i]?.trim() ?? '');
+    return (year === '' || yearIn(r))
+      && (role === '' || (isNaN(Number(role)) && !parseImportance(role)))
+      && (month === '' || parseMonth(month) !== null)
+      && (dept === '' || (isNaN(Number(dept)) && !parseImportance(dept)))
+      && (imp === '' || parseImportance(imp) !== null)
+      && (exp === '' || !isNaN(Number(exp.replace(',', '.'))));
+  };
+  if (filled.every(fits) && filled.some(yearIn)) {
+    const byPos = mapRecords(rowsToRecords([templateHeader('en'), ...grid]));
+    if (byPos.rows.length) return byPos.rows;
+  }
+
+  // Any other order: recognise the columns by content.
   const out: PersonInput[] = [];
   for (const row of grid) {
     const cells = row.map(c => c.trim());
     let role = '', dept = '', year: number | null = null, month: number | null = null, age: number | null = null;
     let importance: Importance | null = null;
-    for (const c of cells) {
+    let yearAt = -1;
+    for (const [i, c] of cells.entries()) {
       if (!c) continue;
       const n = Number(c.replace(',', '.'));
       const imp = parseImportance(c);
       if (!isNaN(n)) {
-        if (year === null && isYear(n, currentYear)) year = n;
-        else if (month === null && Number.isInteger(n) && n >= 1 && n <= 12) month = n;
+        if (year === null && isYear(n, currentYear)) { year = n; yearAt = i; }
+        // The month only counts right next to the year, so a blank month never takes another number (e.g. years of experience).
+        else if (month === null && i === yearAt + 1 && Number.isInteger(n) && n >= 1 && n <= 12) month = n;
         else if (age === null && year === null && isAge(n)) age = n;
       } else if (imp && importance === null) importance = imp;
       else if (!role) role = c.slice(0, 120);

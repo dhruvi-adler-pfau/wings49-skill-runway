@@ -128,3 +128,37 @@ describe('list editing with undo', () => {
     expect(s.snapshot).not.toBeNull();
   });
 });
+
+describe('paste with blank birth months', () => {
+  const rows = [
+    ['Welder', '1966', '', 'Production', 'High', '12', 'Welding cert'],
+    ['Nurse', '1970', '5', 'Care', 'Medium', '8', ''],
+    ['Cook', '1988', '', '', 'Low', '3', ''],
+  ];
+  const check = (out: PersonInput[] | null) => {
+    expect(out!.map(r => [r.role, r.birthYear, r.birthMonth, r.dept, r.importance, r.exp, r.certs])).toEqual([
+      ['Welder', 1966, null, 'Production', 'High', 12, 'Welding cert'],
+      ['Nurse', 1970, 5, 'Care', 'Medium', 8, ''],
+      ['Cook', 1988, null, '', 'Low', 3, ''],
+    ]);
+  };
+  it('rows copied from Excel without the heading row (the reported bug: experience became the month)', () => {
+    check(parsePasted(rows.map(r => r.join('\t')).join('\r\n') + '\r\n', 2026));
+  });
+  it('rows copied together with the heading row, English and German', () => {
+    check(parsePasted(['Job role\tBirth year\tBirth month\tDepartment\tImportance\tYears of experience\tCertificates', ...rows.map(r => r.join('\t'))].join('\n'), 2026));
+    const de = rows.map(r => r.map(c => ({ High: 'Hoch', Medium: 'Mittel', Low: 'Niedrig' } as Record<string, string>)[c] ?? c));
+    check(parsePasted(['Beruf\tGeburtsjahr\tGeburtsmonat\tAbteilung\tWichtigkeit\tBerufserfahrung (Jahre)\tZertifikate', ...de.map(r => r.join('\t'))].join('\n'), 2026));
+  });
+  it('a CSV pasted as text (comma), without heading', () => {
+    check(parsePasted(rows.map(r => r.join(',')).join('\n'), 2026));
+  });
+  it('only the first columns copied (role, year, month), month blank', () => {
+    const out = parsePasted('Welder\t1966\t\nNurse\t1970\t5', 2026)!;
+    expect(out.map(r => [r.role, r.birthYear, r.birthMonth])).toEqual([['Welder', 1966, null], ['Nurse', 1970, 5]]);
+  });
+  it('another column order: a number further along is never taken as the month', () => {
+    const out = parsePasted('Production\tWelder\t1966\t\tHigh\t12\nCare\tNurse\t1970\t5\tMedium\t8', 2026)!;
+    expect(out.map(r => [r.birthYear, r.birthMonth])).toEqual([[1966, null], [1970, 5]]);
+  });
+});

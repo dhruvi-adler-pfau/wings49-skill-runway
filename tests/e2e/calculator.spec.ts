@@ -378,3 +378,19 @@ test('production headers: CSP is sent and nothing violates it; no console errors
   }
   expect(problems).toEqual([]);
 });
+
+test('paste from Excel with blank birth months: months stay empty, rows replace the examples, nothing slides into another column', async ({ page }) => {
+  await page.goto('/en/');
+  await expect(page.locator('.entry tbody tr').first()).toBeVisible();
+  // The clipboard button is added after hydration, so once it shows, the paste listener is active.
+  await expect(page.locator('.paste-row button')).toBeVisible();
+  const tsv = 'Welder\t1966\t\tProduction\tHigh\t12\tWelding cert\r\nNurse\t1970\t5\tCare\tMedium\t8\t\r\nCook\t1988\t\t\tLow\t3\t\r\n';
+  await page.evaluate(t => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', t);
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, tsv);
+  await expect(page.locator('.entry tbody tr')).toHaveCount(3);
+  const rows = await page.$$eval('.entry tbody tr', trs => trs.map(tr => [...tr.querySelectorAll('input, select')].map(e => (e as HTMLInputElement).value)));
+  expect(rows.map(r => r.slice(0, 3))).toEqual([['Welder', '1966', ''], ['Nurse', '1970', '5'], ['Cook', '1988', '']]);
+});

@@ -1,31 +1,31 @@
-﻿Job role,Department,Birth year,Birth month,Importance,Experience (years),Certificates
-Managing director,Management,1961,3,High,38,
-Site manager civil eng.,Construction,1960,9,High,40,Sprengschein
-Electrical master,Electrical,1962,11,High,41,Meisterbrief
-Electrician,Electrical,1964,,Medium,33,
-Electrician,Electrical,1988,6,Medium,14,
-Electrician,Electrical,1997,,Low,7,
-PV installer,Electrical,1993,2,Medium,9,
-HVAC master,"Plumbing, heating and cooling",1959,12,High,44,"Meisterbrief, Kältetechnik"
-HVAC fitter,"Plumbing, heating and cooling",1966,4,Medium,30,
-HVAC fitter,"Plumbing, heating and cooling",1991,,Medium,12,
-Heat pump technician,"Plumbing, heating and cooling",1985,8,High,16,F-Gase Sachkunde
-Pipeline builder,Construction,1963,,Medium,35,
-Civil engineering worker,Construction,1975,5,Low,25,
-Civil engineering worker,Construction,1999,,Low,4,
-Excavator operator,Construction,1965,7,High,36,Baumaschinenführerschein
-Bricklayer,Construction,1970,,Medium,30,
-Welder,Metal and machines,1967,1,High,32,Schweißerprüfung EN ISO 9606
-Metal worker,Metal and machines,1982,,Medium,20,
-Industrial mechanic,Metal and machines,1990,10,Medium,13,
-Truck driver,Fleet and logistics,1962,,Medium,30,Führerschein CE
-Dispatcher,Fleet and logistics,1972,3,High,22,
-Warehouse worker,Fleet and logistics,1994,,Low,8,Staplerschein
-Buyer,Purchasing,1968,6,Medium,28,
-Accountant,Finance and controlling,1960,2,High,39,Bilanzbuchhalter IHK
-Controller,Finance and controlling,1986,,Medium,15,
-HR officer,Human resources,1979,9,Medium,20,
-Office administrator,Administration,1963,5,High,34,
-System administrator,IT,1984,,High,17,ITIL
-Electrical project manager,Electrical,1974,11,High,26,
-Service technician,Customer service,1969,,Medium,29,
+﻿Job role,Birth year,Birth month,Department,Importance,Years of experience,Certificates
+Managing director,1961,3,Management,High,38,
+Site manager civil eng.,1960,9,Construction,High,40,Sprengschein
+Electrical master,1962,11,Electrical,High,41,Meisterbrief
+Electrician,1964,,Electrical,Medium,33,
+Electrician,1988,6,Electrical,Medium,14,
+Electrician,1997,,Electrical,Low,7,
+PV installer,1993,2,Electrical,Medium,9,
+HVAC master,1959,12,"Plumbing, heating and cooling",High,44,"Meisterbrief, Kältetechnik"
+HVAC fitter,1966,4,"Plumbing, heating and cooling",Medium,30,
+HVAC fitter,1991,,"Plumbing, heating and cooling",Medium,12,
+Heat pump technician,1985,8,"Plumbing, heating and cooling",High,16,F-Gase Sachkunde
+Pipeline builder,1963,,Construction,Medium,35,
+Civil engineering worker,1975,5,Construction,Low,25,
+Civil engineering worker,1999,,Construction,Low,4,
+Excavator operator,1965,7,Construction,High,36,Baumaschinenführerschein
+Bricklayer,1970,,Construction,Medium,30,
+Welder,1967,1,Metal and machines,High,32,Schweißerprüfung EN ISO 9606
+Metal worker,1982,,Metal and machines,Medium,20,
+Industrial mechanic,1990,10,Metal and machines,Medium,13,
+Truck driver,1962,,Fleet and logistics,Medium,30,Führerschein CE
+Dispatcher,1972,3,Fleet and logistics,High,22,
+Warehouse worker,1994,,Fleet and logistics,Low,8,Staplerschein
+Buyer,1968,6,Purchasing,Medium,28,
+Accountant,1960,2,Finance and controlling,High,39,Bilanzbuchhalter IHK
+Controller,1986,,Finance and controlling,Medium,15,
+HR officer,1979,9,Human resources,Medium,20,
+Office administrator,1963,5,Administration,High,34,
+System administrator,1984,,IT,High,17,ITIL
+Electrical project manager,1974,11,Electrical,High,26,
+Service technician,1969,,Customer service,Medium,29,

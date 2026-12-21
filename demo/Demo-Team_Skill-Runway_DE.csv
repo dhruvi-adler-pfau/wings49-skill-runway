@@ -1,31 +1,31 @@
-﻿Beruf;Abteilung;Geburtsjahr;Geburtsmonat;Wichtigkeit;Berufserfahrung (Jahre);Zertifikate
-Geschäftsführer;Geschäftsführung;1961;3;Hoch;38;
-Bauleiter Tiefbau;Bau;1960;9;Hoch;40;Sprengschein
-Elektromeister;Elektro;1962;11;Hoch;41;Meisterbrief
-Elektroniker;Elektro;1964;;Mittel;33;
-Elektroniker;Elektro;1988;6;Mittel;14;
-Elektroniker;Elektro;1997;;Niedrig;7;
-Monteur PV-Anlagen;Elektro;1993;2;Mittel;9;
-SHK-Meister;Sanitär, Heizung, Klima;1959;12;Hoch;44;Meisterbrief, Kältetechnik
-Anlagenmechaniker SHK;Sanitär, Heizung, Klima;1966;4;Mittel;30;
-Anlagenmechaniker SHK;Sanitär, Heizung, Klima;1991;;Mittel;12;
-Wärmepumpen-Techniker;Sanitär, Heizung, Klima;1985;8;Hoch;16;F-Gase Sachkunde
-Rohrleitungsbauer;Bau;1963;;Mittel;35;
-Tiefbaufacharbeiter;Bau;1975;5;Niedrig;25;
-Tiefbaufacharbeiter;Bau;1999;;Niedrig;4;
-Baggerfahrer;Bau;1965;7;Hoch;36;Baumaschinenführerschein
-Maurer;Bau;1970;;Mittel;30;
-Schweißer;Metall und Maschinen;1967;1;Hoch;32;Schweißerprüfung EN ISO 9606
-Metallbauer;Metall und Maschinen;1982;;Mittel;20;
-Industriemechaniker;Metall und Maschinen;1990;10;Mittel;13;
-Berufskraftfahrer LKW;Fuhrpark und Logistik;1962;;Mittel;30;Führerschein CE
-Disponent;Fuhrpark und Logistik;1972;3;Hoch;22;
-Lagerist;Fuhrpark und Logistik;1994;;Niedrig;8;Staplerschein
-Einkäufer;Einkauf;1968;6;Mittel;28;
-Bilanzbuchhalterin;Finanzen und Controlling;1960;2;Hoch;39;Bilanzbuchhalter IHK
-Controller;Finanzen und Controlling;1986;;Mittel;15;
-Personalreferentin;Personal;1979;9;Mittel;20;
-Büroleiterin;Verwaltung;1963;5;Hoch;34;
-Systemadministrator;IT;1984;;Hoch;17;ITIL
-Projektleiter Elektro;Elektro;1974;11;Hoch;26;
-Kundendiensttechniker;Kundendienst;1969;;Mittel;29;
+﻿Beruf;Geburtsjahr;Geburtsmonat;Abteilung;Wichtigkeit;Berufserfahrung (Jahre);Zertifikate
+Geschäftsführer;1961;3;Geschäftsführung;Hoch;38;
+Bauleiter Tiefbau;1960;9;Bau;Hoch;40;Sprengschein
+Elektromeister;1962;11;Elektro;Hoch;41;Meisterbrief
+Elektroniker;1964;;Elektro;Mittel;33;
+Elektroniker;1988;6;Elektro;Mittel;14;
+Elektroniker;1997;;Elektro;Niedrig;7;
+Monteur PV-Anlagen;1993;2;Elektro;Mittel;9;
+SHK-Meister;1959;12;Sanitär, Heizung, Klima;Hoch;44;Meisterbrief, Kältetechnik
+Anlagenmechaniker SHK;1966;4;Sanitär, Heizung, Klima;Mittel;30;
+Anlagenmechaniker SHK;1991;;Sanitär, Heizung, Klima;Mittel;12;
+Wärmepumpen-Techniker;1985;8;Sanitär, Heizung, Klima;Hoch;16;F-Gase Sachkunde
+Rohrleitungsbauer;1963;;Bau;Mittel;35;
+Tiefbaufacharbeiter;1975;5;Bau;Niedrig;25;
+Tiefbaufacharbeiter;1999;;Bau;Niedrig;4;
+Baggerfahrer;1965;7;Bau;Hoch;36;Baumaschinenführerschein
+Maurer;1970;;Bau;Mittel;30;
+Schweißer;1967;1;Metall und Maschinen;Hoch;32;Schweißerprüfung EN ISO 9606
+Metallbauer;1982;;Metall und Maschinen;Mittel;20;
+Industriemechaniker;1990;10;Metall und Maschinen;Mittel;13;
+Berufskraftfahrer LKW;1962;;Fuhrpark und Logistik;Mittel;30;Führerschein CE
+Disponent;1972;3;Fuhrpark und Logistik;Hoch;22;
+Lagerist;1994;;Fuhrpark und Logistik;Niedrig;8;Staplerschein
+Einkäufer;1968;6;Einkauf;Mittel;28;
+Bilanzbuchhalterin;1960;2;Finanzen und Controlling;Hoch;39;Bilanzbuchhalter IHK
+Controller;1986;;Finanzen und Controlling;Mittel;15;
+Personalreferentin;1979;9;Personal;Mittel;20;
+Büroleiterin;1963;5;Verwaltung;Hoch;34;
+Systemadministrator;1984;;IT;Hoch;17;ITIL
+Projektleiter Elektro;1974;11;Elektro;Hoch;26;
+Kundendiensttechniker;1969;;Kundendienst;Mittel;29;
