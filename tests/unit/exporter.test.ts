@@ -94,6 +94,30 @@ describe('list editing with undo', () => {
     expect(s.focusRow).toBe(at);
     expect(s.undo).toMatchObject({ message: 'undoPasted', count: 2 });
   });
+  it('pasting while the untouched examples are shown replaces them, starting at row 1; undo brings them back', () => {
+    const start = initialState();
+    expect(start.example).toBe(true);
+    let s = reducer(start, { type: 'insert', index: start.rows.length, rows: [p({ role: 'Koch' }), p({ role: 'Maler' })] });
+    expect(s.rows.map(r => r.role)).toEqual(['Koch', 'Maler']);
+    expect(s.focusRow).toBe(0);
+    expect(s.example).toBe(false);
+    expect(s.label).toBeNull();
+    s = reducer(s, { type: 'undo' });
+    expect(s.rows).toEqual(start.rows);
+    expect(s.example).toBe(true);
+  });
+  it('once the list is the user\'s own (edited, uploaded or pasted), a paste adds rows instead of replacing', () => {
+    const edited = reducer(initialState(), { type: 'update', index: 0, patch: { role: 'Mine' } });
+    const n = edited.rows.length;
+    expect(reducer(edited, { type: 'insert', index: n, rows: [p({ role: 'Koch' })] }).rows.length).toBe(n + 1);
+    const loaded = reducer(initialState(), { type: 'load', rows: [p({ role: 'A' })], label: ['lblLoaded', 'team.xlsx'] });
+    expect(reducer(loaded, { type: 'insert', index: 1, rows: [p({ role: 'B' })] }).rows.map(r => r.role)).toEqual(['A', 'B']);
+    let pasted = reducer(initialState(), { type: 'insert', index: 0, rows: [p({ role: 'A' })] });
+    pasted = reducer(pasted, { type: 'insert', index: 1, rows: [p({ role: 'B' })] });
+    expect(pasted.rows.map(r => r.role)).toEqual(['A', 'B']);
+    // Loading an example list again makes it replaceable again.
+    expect(reducer(loaded, { type: 'load', rows: [p({ role: 'X' })], label: ['lblEx'] }).example).toBe(true);
+  });
   it('editing after calculating marks results as out of date; undo keeps calculation state', () => {
     let s = reducer(initialState(), { type: 'calculate' });
     s = reducer(s, { type: 'update', index: 0, patch: { role: 'X' } });

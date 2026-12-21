@@ -12,6 +12,7 @@ interface UndoEntry {
   stale: boolean;
   label: ImportWarning | null;
   notes: ImportWarning[];
+  example: boolean;
   message: UndoKey;
   count: number;
   /** Unique id so a new toast restarts its timer. */
@@ -25,6 +26,8 @@ export interface CalcState {
   /** True when rows changed after the last Calculate. */
   stale: boolean;
   settings: Settings;
+  /** True while the list still holds the untouched example people; pasting then replaces them. */
+  example: boolean;
   /** Where the rows came from: ['lblEx'] or ['lblLoaded', fileName]. */
   label: ImportWarning | null;
   /** File import warnings. */
@@ -62,6 +65,7 @@ export type Action =
 export function initialState(): CalcState {
   return {
     rows: sampleSmall(),
+    example: true,
     snapshot: null,
     stale: false,
     settings: defaultSettings(),
@@ -78,20 +82,20 @@ export function initialState(): CalcState {
 
 let undoId = 0;
 const saveUndo = (s: CalcState, message: UndoKey, count = 0): UndoEntry => ({
-  rows: s.rows, snapshot: s.snapshot, stale: s.stale, label: s.label, notes: s.notes, message, count, id: ++undoId,
+  rows: s.rows, snapshot: s.snapshot, stale: s.stale, label: s.label, notes: s.notes, example: s.example, message, count, id: ++undoId,
 });
 
 /** True when the list holds something the user typed or loaded (not only empty rows). */
 const hasContent = (rows: PersonInput[]) => rows.some(r => r.role.trim() || r.birthYear !== null || r.age !== null);
 
-const changed = (s: CalcState, rows: PersonInput[]): CalcState => ({ ...s, rows, stale: s.snapshot !== null, error: null });
+const changed = (s: CalcState, rows: PersonInput[]): CalcState => ({ ...s, rows, example: false, stale: s.snapshot !== null, error: null });
 
 export function reducer(s: CalcState, a: Action): CalcState {
   switch (a.type) {
     case 'load': {
       const rows = a.rows.slice(0, MAX_PEOPLE);
       const undo = hasContent(s.rows) ? saveUndo(s, rows.length ? 'undoReplaced' : 'undoCleared') : null;
-      const base: CalcState = { ...s, rows, label: a.label, notes: a.notes ?? [], error: null, snapshot: null, stale: false, showErrors: false, focusRow: null, undo };
+      const base: CalcState = { ...s, rows, example: a.label?.[0] === 'lblEx', label: a.label, notes: a.notes ?? [], error: null, snapshot: null, stale: false, showErrors: false, focusRow: null, undo };
       if (a.calculate && rows.length) return { ...base, snapshot: rows, runId: s.runId + 1 };
       return base;
     }
@@ -100,6 +104,11 @@ export function reducer(s: CalcState, a: Action): CalcState {
       return { ...changed(s, [...s.rows, emptyPerson()]), focusRow: s.rows.length };
     case 'insert': {
       if (!a.rows.length) return s;
+      // While the list still shows the untouched examples, pasted rows replace them and start at row 1.
+      if (s.example) {
+        const rows = a.rows.slice(0, MAX_PEOPLE);
+        return { ...s, rows, example: false, label: null, notes: [], error: null, snapshot: null, stale: false, showErrors: false, focusRow: 0, undo: saveUndo(s, 'undoPasted', rows.length) };
+      }
       const room = MAX_PEOPLE - s.rows.length;
       // The row the user pasted into is replaced when it is still empty.
       const target = s.rows[a.index];
@@ -130,11 +139,11 @@ export function reducer(s: CalcState, a: Action): CalcState {
     case 'resetSettings':
       return { ...s, settings: defaultSettings() };
     case 'restore':
-      return { ...s, rows: a.rows.slice(0, MAX_PEOPLE), settings: a.settings, label: a.label, notes: [], error: null, snapshot: null, stale: false, showErrors: false, undo: null };
+      return { ...s, rows: a.rows.slice(0, MAX_PEOPLE), example: false, settings: a.settings, label: a.label, notes: [], error: null, snapshot: null, stale: false, showErrors: false, undo: null };
     case 'undo': {
       const u = s.undo;
       if (!u) return s;
-      return { ...s, rows: u.rows, snapshot: u.snapshot, stale: u.stale, label: u.label, notes: u.notes, error: null, undo: null };
+      return { ...s, rows: u.rows, snapshot: u.snapshot, stale: u.stale, label: u.label, notes: u.notes, example: u.example, error: null, undo: null };
     }
     case 'dismissUndo':
       return { ...s, undo: null };
